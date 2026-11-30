@@ -1,0 +1,34 @@
+name: DataCenter Monitor CI-CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  ci-cd:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar codigo fuente
+        uses: actions/checkout@v6
+
+      - name: Construir imagen Docker
+        run: docker build -t datacenter-monitor:1.0 .
+
+      - name: Ejecutar pruebas automatizadas
+        run: docker run --rm datacenter-monitor:1.0 python -m pytest tests -v
+
+      - name: Autenticar en GitHub Container Registry
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Publicar imagen Docker
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker tag datacenter-monitor:1.0 "$IMAGE:latest"
+          docker push "$IMAGE:latest"

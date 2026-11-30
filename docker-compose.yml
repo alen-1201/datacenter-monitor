@@ -1,0 +1,43 @@
+services:
+
+  api:
+    build: .
+    image: datacenter-monitor:1.0
+    container_name: dc-api
+    command: python app.py
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+
+  sensor:
+    image: datacenter-monitor:1.0
+    container_name: dc-sensor
+    command: python sensor.py
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  bot:
+    image: datacenter-monitor:1.0
+    container_name: dc-bot
+    command: python bot.py
+    depends_on:
+      - api
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+
+  dashboard:
+    image: datacenter-monitor:1.0
+    container_name: dc-dashboard
+    command: streamlit run dashboard.py --server.address=0.0.0.0
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+      - bot
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
